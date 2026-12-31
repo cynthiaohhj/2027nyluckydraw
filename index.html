@@ -73,7 +73,7 @@ form input::placeholder{color:#6e6562}
     <p id="cnt">收錄 <b id="num"></b> 支應數專屬詩籤，支支都是好籤</p>
     <form id="f" novalidate>
       <label for="who">請輸入學號或姓名／暱稱</label>
-      <input id="who" name="who" autocomplete="off" maxlength="20" placeholder="只用來決定你的籤，不會上傳" aria-describedby="err">
+      <input id="who" name="who" autocomplete="off" maxlength="20" placeholder="只用來決定你的籤，僅匿名統計人數" aria-describedby="err">
       <p id="err" role="alert" hidden></p>
       <div id="try">快速體驗：<button type="button">王小明</button><button type="button">111701099</button><button type="button">歐趴小天才</button></div>
       <button id="in">進入求籤</button>
@@ -194,6 +194,7 @@ const EVENT={title:'帶著好籤，來新春抽獎',when:'2/19（五）中午 12
 const RATE={大吉:40,吉:35,小吉:25};                    // 機率（百分比）
 const GOAT={機率:.5,台詞:['羊羊得意','喜氣羊羊','羊眉吐氣','三羊開泰','神采飛羊','有模有羊','就是這羊','咩問題','好運咩咩來','今年不一羊','羊羊得證','羊氣十足']}; // 小羊出現的機率和台詞
 const SALT='2027-2';                                       // 改掉這個字，所有人的籤會重新分配
+const LOG_URL='https://script.google.com/macros/s/AKfycbxVNlRA4xUXMmQRb_F9XuNSijGBawLEgd75XMeMlu31_4oKkSp501EU5gNMYN3I6STK/exec';                                          // 貼上 Google Apps Script 部署網址（留空則不送出）
 // 題目 → 等級 → 每行一支籤：籤詩|解|宜|忌（宜忌最多六個字），直接加一行就多一支
 const LOTS={
 學業:{
@@ -467,7 +468,7 @@ const hit=()=>{
   $('tb').classList.remove('j');void $('tb').offsetWidth;$('tb').classList.add('j');
   try{navigator.vibrate?.(30)}catch{}
   if(hits>=NEED){busy=true;$('how').textContent='出籤了';setTimeout(()=>{$('tb').classList.add('up')},360);
-    const c=cat;setTimeout(()=>{if($('shake').hidden||c!==cat)return;S.got[cat]={no:draw(S.who,cat).no};keep();reveal(true);chime()},1300)}
+    const c=cat;setTimeout(()=>{if($('shake').hidden||c!==cat)return;const lot=draw(S.who,cat);S.got[cat]={no:lot.no};keep();logDraw(S.who,lot);reveal(true);chime()},1300)}
 };
 $('tb').onclick=hit;
 
@@ -529,6 +530,18 @@ const card=(x,o,H=1260)=>{
   x.fillStyle=ink;x.font=`500 41px ${F}`;let n=o.n,ls=[n];
   if(x.measureText(n).width>890){const c=[...n].map((q,i)=>/[，：]/.test(q)?i+1:0).filter(Boolean).sort((a,b)=>Math.abs(a-n.length/2)-Math.abs(b-n.length/2))[0]||Math.ceil(n.length/2);ls=[n.slice(0,c),n.slice(c)]}
   ls.forEach((l,i)=>T(l,500,(ls.length>1?1146:1173)+e+i*54,41,500,'center'));
+};
+/* 匿名統計實際抽籤人數（排除快速體驗範例，不上傳明文學號／姓名） */
+const DEMO=['王小明','111701099','歐趴小天才'];
+const logDraw=(who,o)=>{
+  if(!LOG_URL.startsWith('http')||DEMO.includes(who))return;
+  const uid=Math.floor(rnd(who+'|'+SALT+'|uid')*1e9).toString(36);
+  fetch(LOG_URL,{
+    method:'POST',
+    mode:'no-cors',
+    headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body:JSON.stringify({uid,cat:o.c,no:o.no,lv:o.l})
+  }).catch(()=>{});
 };
 const reveal=anim=>{
   const o=cur=ALL[S.got[cat].no-1],paint=()=>cur===o&&card($('slip').getContext('2d'),o,$('slip').height);
